@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aprende Ajedrez con Calma</title>
+  <style>
+    :root {
+      --bg: #fdf6ec;
+      --card: #fffdf9;
+      --text: #3b2f2f;
+      --muted: #6e5c56;
+      --accent: #4f772d;
+      --accent-hover: #3a5a1f;
+      --warm: #b5651d;
+      --light-sq: #f0d9b5;
+      --dark-sq: #b58863;
+      --highlight: #6bbf59;
+      --selected: #f7c948;
+      --border: #e5d5c5;
+      --font-scale: 1;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Georgia", "Times New Roman", serif;
+      background-color: var(--bg);
+      color: var(--text);
+      font-size: calc(18px * var(--font-scale));
+      line-height: 1.6;
+    }
+
+    /* Barra superior fija */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #fff9f0;
+      border-bottom: 2px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    .brand {
+      font-size: 1.3em;
+      font-weight: bold;
+      color: var(--warm);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 0.95em;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn:hover { background: var(--accent-hover); }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-secondary {
+      background: #e9dcc9;
+      color: var(--text);
+    }
+    .btn-secondary:hover { background: #dcc8ad; }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text);
+      border: 2px solid var(--border);
+    }
+    .btn-outline.active {
+      background: var(--warm);
+      color: white;
+      border-color: var(--warm);
+    }
+
+    main {
+      max-width: 960px;
+      margin: 24px auto;
+      padding: 0 18px 60px;
+    }
+
+    /* Barra de Etapas */
+    .stages-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 24px;
+      justify-content: center;
+    }
+
+    .stage-pill {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-size: 0.95em;
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--text);
+      transition: all 0.2s;
+    }
+
+    .stage-pill:hover {
+      border-color: var(--warm);
+    }
+
+    .stage-pill.active {
+      background: var(--warm);
+      color: white;
+      border-color: var(--warm);
+      font-weight: bold;
+    }
+
+    .stage-pill.completed {
+      border-color: var(--accent);
+      background: #eef5e9;
+    }
+
+    .stage-pill.active.completed {
+      background: var(--accent);
+      color: white;
+    }
+
+    /* Tarjetas y secciones */
+    .stage-panel {
+      display: none;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.04);
+    }
+
+    .stage-panel.active {
+      display: block;
+    }
+
+    h1, h2, h3 {
+      margin-top: 0;
+      color: var(--warm);
+    }
+
+    .intro-note {
+      background: #f8efe2;
+      border-left: 5px solid var(--warm);
+      padding: 14px 18px;
+      border-radius: 8px;
+      margin-bottom: 22px;
+      font-size: 1.02em;
+    }
+
+    /* Grid de piezas */
+    .pieces-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 18px;
+      margin-top: 20px;
+    }
+
+    .piece-card {
+      background: #fffaf2;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .piece-symbol {
+      font-size: 3.4em;
+      line-height: 1.1;
+      margin-bottom: 8px;
+    }
+
+    /* Tablero de ajedrez */
+    .board-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      margin: 20px 0;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      width: min(90vw, 480px);
+      height: min(90vw, 480px);
+      border: 4px solid #6f4e37;
+      border-radius: 6px;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .square {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: min(8.5vw, 44px);
+      cursor: pointer;
+    }
+
+    .square.light { background: var(--light-sq); }
+    .square.dark { background: var(--dark-sq); }
+    .square.selected { background: var(--selected) !important; }
+
+    .square.valid::after {
+      content: "";
+      position: absolute;
+      width: 30%;
+      height: 30%;
+      background: rgba(79, 119, 45, 0.78);
+      border-radius: 50%;
+    }
+
+    .square.valid.capture::after {
+      width: 82%;
+      height: 82%;
+      background: transparent;
+      border: 5px solid rgba(200, 50, 50, 0.78);
+      box-sizing: border-box;
+    }
+
+    .feedback-box {
+      min-height: 54px;
+      width: 100%;
+      max-width: 520px;
+      background: #f8efe2;
+      border-radius: 12px;
+      padding: 12px 16px;
+      text-align: center;
+      font-weight: bold;
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .feedback-box.ok {
+      background: #eaf5e4;
+      border-color: var(--accent);
+      color: #2c4c14;
+    }
+
+    .feedback-box.hint {
+      background: #fff4d6;
+      border-color: #d4a017;
+      color: #6b4f00;
+    }
+
+    .stage-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 28px;
+      padding-top: 18px;
+      border-top: 2px dashed var(--border);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .selector-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    /* Puzzles */
+    .puzzle-levels {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+
+    .level-btn {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: #fffaf2;
+      font-family: inherit;
+      font-size: 0.92em;
+      cursor: pointer;
+    }
+
+    .level-btn.active {
+      background: var(--warm);
+      color: white;
+      border-color: var(--warm);
+    }
+
+    .level-btn.done {
+      border-color: var(--accent);
+      background: #eaf5e4;
+    }
+
+    .rules-list li {
+      margin-bottom: 14px;
+    }
+
+    /* Cuestionario */
+    .quiz-item {
+      background: #fffaf2;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .quiz-msg {
+      margin-top: 10px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">♟️ Aprende Ajedrez con Calma</div>
+    <div class="controls">
+      <span>Tamaño de letra:</span>
+      <button class="btn-outline btn active" onclick="setFontScale(1, this)">Normal</button>
+      <button class="btn-outline btn" onclick="setFontScale(1.18, this)">Grande</button>
+      <button class="btn-outline btn" onclick="setFontScale(1.36, this)">Muy Grande</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Navegación por etapas -->
+    <nav class="stages-nav" aria-label="Etapas de aprendizaje">
+      <button class="stage-pill active" onclick="goToStage(0)">1. Conocer las piezas</button>
+      <button class="stage-pill" onclick="goToStage(1)">2. Ir al tablero para probar</button>
+      <button class="stage-pill" onclick="goToStage(2)">3. Primeros pasos y reglas</button>
+      <button class="stage-pill" onclick="goToStage(3)">4. Puzzles fáciles</button>
+      <button class="stage-pill" onclick="goToStage(4)">5. Repaso tranquilo</button>
+    </nav>
+
+    <!-- ETAPA 1: CONOCER LAS PIEZAS -->
+    <section class="stage-panel active" id="stage-0">
+      <h2>Etapa 1: Conocer las piezas</h2>
+      <div class="intro-note">
+        No hay ninguna prisa. El ajedrez es un juego muy bonito para disfrutar a tu ritmo. Aquí tienes a los 6 protagonistas del tablero. Puedes leer cómo camina cada uno y, cuando te apetezca, pulsar el botón para probarlo en el tablero.
+      </div>
+
+      <div class="pieces-grid">
+        <div class="piece-card">
+          <div>
+            <div class="piece-symbol">♔</div>
+            <h3>El Rey</h3>
+            <p>Es el más importante, pero camina despacito: solo da <strong>un pasito</strong> hacia cualquier lado.</p>
+          </div>
+          <button class="btn" onclick="practicePiece('K')">Probar al Rey</button>
+        </div>
+
+        <div class="piece-card">
+          <div>
+            <div class="piece-symbol">♕</div>
+            <h3>La Dama (Reina)</h3>
+            <p>La más ágil del tablero: camina en línea recta o en diagonal, ¡todo lo lejos que quiera!</p>
+          </div>
+          <button class="btn" onclick="practicePiece('Q')">Probar a la Dama</button>
+        </div>
+
+        <div class="piece-card">
+          <div>
+            <div class="piece-symbol">♖</div>
+            <h3>La Torre</h3>
+            <p>Muy ordenadita: siempre camina en <strong>línea recta</strong>, hacia delante, atrás o los lados.</p>
+          </div>
+          <button class="btn" onclick="practicePiece('R')">Probar a la Torre</button>
+        </div>
+
+        <div class="piece-card">
+          <div>
+            <div class="piece-symbol">♗</div>
+            <h3>El Alfil</h3>
+            <p>Camina siempre en <strong>diagonal</strong> (de esquina a esquina). Nunca cambia de color de casilla.</p>
+          </div>
+          <button class="btn" onclick="practicePiece('B')">Probar al Alfil</button>
+        </div>
+
+        <div class="piece-card">
+          <div>
+            <div class="piece-symbol">♘</div>
+            <h3>El Caballo</h3>
+            <p>Da saltitos en forma de <strong>"L"</strong>: dos casillas hacia un lado y una hacia el costado. ¡Puede saltar sobre otras piezas!</p>
+          </div>
+          <button class="btn" onclick="practicePiece('N')">Probar al Caballo</button>
+        </div>
+
+        <div class="piece-card">
+          <div>
+            <div class="piece-symbol">♙</div>
+            <h3>El Peón</h3>
+            <p>El más pequeñito: avanza <strong>un paso hacia delante</strong> (o dos en su primer movimiento) y come en diagonal.</p>
+          </div>
+          <button class="btn" onclick="practicePiece('P')">Probar al Peón</button>
+        </div>
+      </div>
+
+      <div class="stage-footer">
+        <span>Tómate todo el tiempo que quieras.</span>
+        <button class="btn" onclick="completeAndNext(0)">Siguiente etapa: Ir al tablero →</button>
+      </div>
+    </section>
+
+    <!-- ETAPA 2: IR AL TABLERO PARA PROBAR -->
+    <section class="stage-panel" id="stage-1">
+      <h2>Etapa 2: Ir al tablero para probar</h2>
+      <div class="intro-note">
+        Elige una pieza abajo y tócala en el tablero. Verás <strong>puntos verdes</strong> en las casillas donde puede caminar. Haz clic en cualquiera de ellos para moverla.
+      </div>
+
+      <div class="selector-row">
+        <button class="btn-outline btn" onclick="setupPracticeBoard('K')">♔ Rey</button>
+        <button class="btn-outline btn" onclick="setupPracticeBoard('Q')">♕ Dama</button>
+        <button class="btn-outline btn" onclick="setupPracticeBoard('R')">♖ Torre</button>
+        <button class="btn-outline btn" onclick="setupPracticeBoard('B')">♗ Alfil</button>
+        <button class="btn-outline btn" onclick="setupPracticeBoard('N')">♘ Caballo</button>
+        <button class="btn-outline btn" onclick="setupPracticeBoard('P')">♙ Peón</button>
+      </div>
+
+      <div class="board-wrapper">
+        <div class="board" id="practice-board"></div>
+        <div class="feedback-box" id="practice-feedback">
+          Toca la pieza blanca en el tablero para ver sus casillas disponibles.
+        </div>
+      </div>
+
+      <div class="stage-footer">
+        <button class="btn btn-secondary" onclick="goToStage(0)">← Volver a las piezas</button>
+        <button class="btn" onclick="completeAndNext(1)">Siguiente etapa: Primeros pasos →</button>
+      </div>
+    </section>
+
+    <!-- ETAPA 3: PRIMEROS PASOS Y REGLAS -->
+    <section class="stage-panel" id="stage-2">
+      <h2>Etapa 3: Primeros pasos y reglas sencillas</h2>
+      <div class="intro-note">
+        Para jugar tranquilamente no hace falta memorizar cientos de cosas. Con estas pocas ideas claras, ya tienes todo lo que necesitas para empezar a disfrutar.
+      </div>
+
+      <ul class="rules-list">
+        <li><strong>Un turno cada una:</strong> Siempre empiezan las piezas blancas. Luego mueven las negras, y así os vais turnando sin prisas.</li>
+        <li><strong>¿Cómo se captura (come) una pieza?</strong> Si una pieza tuya puede llegar a la casilla donde está una pieza contraria, ocupas su lugar y retiras la otra del tablero.</li>
+        <li><strong>La casilla de al lado:</strong> El Rey nunca puede ponerse en una casilla donde una pieza contraria lo esté amenazando.</li>
+        <li><strong>¿Qué es un "Jaque"?</strong> Es una forma educada de avisar: <em>"¡Cuidado, tu Rey está amenazado!"</em>. Entonces hay que moverlo, tapar el camino o capturar a la pieza que amenaza.</li>
+        <li><strong>¿Cuándo termina la partida?</strong> Cuando el Rey está en jaque y no tiene ninguna forma de escapar (eso se llama <em>jaque mate</em>). O cuando simplemente queráis darla por terminada y charlar.</li>
+      </ul>
+
+      <div class="stage-footer">
+        <button class="btn btn-secondary" onclick="goToStage(1)">← Volver al tablero</button>
+        <button class="btn" onclick="completeAndNext(2)">Siguiente etapa: Puzzles fáciles →</button>
+      </div>
+    </section>
+
+    <!-- ETAPA 4: PUZZLES INCREMENTALES -->
+    <section class="stage-panel" id="stage-3">
+      <h2>Etapa 4: Puzzles fáciles (poco a poco)</h2>
+      <div class="intro-note">
+        Estos pequeños retos empiezan siendo muy sencillos y suben un poquito de nivel en cada número. Si te atascas, pulsa el botón <strong>"Ver una pista"</strong> sin problema.
+      </div>
+
+      <div class="puzzle-levels" id="puzzle-levels-bar"></div>
+
+      <h3 id="puzzle-title" style="text-align:center;">Puzzle 1</h3>
+      <p id="puzzle-desc" style="text-align:center; margin-top:0;"></p>
+
+      <div class="board-wrapper">
+        <div class="board" id="puzzle-board"></div>
+        <div class="feedback-box" id="puzzle-feedback">
+          Toca tu pieza blanca para empezar.
+        </div>
+        <div class="controls">
+          <button class="btn btn-secondary" onclick="showPuzzleHint()">💡 Ver una pista</button>
+          <button class="btn btn-secondary" onclick="resetCurrentPuzzle()">↺ Empezar de nuevo</button>
+          <button class="btn" id="next-puzzle-btn" style="display:none;" onclick="nextPuzzle()">Siguiente puzzle →</button>
+        </div>
+      </div>
+
+      <div class="stage-footer">
+        <button class="btn btn-secondary" onclick="goToStage(2)">← Volver a las reglas</button>
+        <button class="btn" onclick="completeAndNext(3)">Siguiente etapa: Repaso tranquilo →</button>
+      </div>
+    </section>
+
+    <!-- ETAPA 5: REPASO TRANQUILO -->
+    <section class="stage-panel" id="stage-4">
+      <h2>Etapa 5: Repaso tranquilo</h2>
+      <div class="intro-note">
+        Tres preguntitas cortas para recordar lo que has visto. No es un examen ni hay nota, ¡solo para sonreír un rato!
+      </div>
+
+      <div class="quiz-item">
+        <strong>1. ¿Qué pieza es la única que puede saltar por encima de otras?</strong>
+        <div class="quiz-options">
+          <button class="btn btn-outline" onclick="checkQuiz(1, false, 'La Torre va muy recta, pero no puede saltar. ¡Prueba otra!')">La Torre</button>
+          <button class="btn btn-outline" onclick="checkQuiz(1, true, '¡Muy bien! El Caballo da saltitos en forma de L por encima de las demás.')">El Caballo</button>
+          <button class="btn btn-outline" onclick="checkQuiz(1, false, 'El Alfil va en diagonal, pero necesita el camino libre. ¡Prueba otra!')">El Alfil</button>
+        </div>
+        <div class="quiz-msg" id="quiz-msg-1"></div>
+      </div>
+
+      <div class="quiz-item">
+        <strong>2. ¿Cómo camina el Rey?</strong>
+        <div class="quiz-options">
+          <button class="btn btn-outline" onclick="checkQuiz(2, true, '¡Exacto! Solo un pasito hacia cualquier lado, despacito y con buena letra.')">Solo un pasito hacia cualquier lado</button>
+          <button class="btn btn-outline" onclick="checkQuiz(2, false, 'Esa es la Dama (Reina), que va muy lejos. El Rey camina despacito.')">Todo lo lejos que quiera</button>
+        </div>
+        <div class="quiz-msg" id="quiz-msg-2"></div>
+      </div>
+
+      <div class="quiz-item">
+        <strong>3. ¿Quién empieza siempre la partida?</strong>
+        <div class="quiz-options">
+          <button class="btn btn-outline" onclick="checkQuiz(3, false, 'Las negras van en segundo lugar. ¡Casi!')">Las piezas negras</button>
+          <button class="btn btn-outline" onclick="checkQuiz(3, true, '¡Estupendo! Siempre empiezan las piezas blancas.')">Las piezas blancas</button>
+        </div>
+        <div class="quiz-msg" id="quiz-msg-3"></div>
+      </div>
+
+      <div class="stage-footer">
+        <button class="btn btn-secondary" onclick="goToStage(3)">← Volver a los puzzles</button>
+        <button class="btn" onclick="goToStage(0)">↺ Volver al principio</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // --- SÍMBOLOS ---
+    const SYMBOLS = {
+      wK: "♔", wQ: "♕", wR: "♖", wB: "♗", wN: "♘", wP: "♙",
+      bK: "♚", bQ: "♛", bR: "♜", bB: "♝", bN: "♞", bP: "♟"
+    };
+
+    const PIECE_NAMES = {
+      K: "Rey", Q: "Dama", R: "Torre", B: "Alfil", N: "Caballo", P: "Peón"
+    };
+
+    // --- TAMAÑO DE LETRA ---
+    function setFontScale(scale, btn) {
+      document.documentElement.style.setProperty("--font-scale", scale);
+      document.querySelectorAll("header .btn-outline").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    // --- NAVEGACIÓN DE ETAPAS ---
+    const completedStages = new Set();
+
+    function goToStage(index) {
+      document.querySelectorAll(".stage-panel").forEach((el, i) => {
+        el.classList.toggle("active", i === index);
+      });
+      document.querySelectorAll(".stage-pill").forEach((el, i) => {
+        el.classList.toggle("active", i === index);
+        el.classList.toggle("completed", completedStages.has(i));
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function completeAndNext(currentIndex) {
+      completedStages.add(currentIndex);
+      goToStage(currentIndex + 1);
+    }
+
+    function practicePiece(pieceType) {
+      completedStages.add(0);
+      goToStage(1);
+      setupPracticeBoard(pieceType);
+    }
+
+    // --- MOTOR DE MOVIMIENTOS BÁSICO ---
+    function getValidMoves(board, r, c) {
+      const piece = board[r][c];
+      if (!piece) return [];
+      const color = piece[0];
+      const type = piece[1];
+      const moves = [];
+
+      const addIfValid = (nr, nc) => {
+        if (nr < 0 || nr > 7 || nc < 0 || nc > 7) return false;
+        const target = board[nr][nc];
+        if (!target) {
+          moves.push([nr, nc]);
+          return true;
+        }
+        if (target[0] !== color) {
+          moves.push([nr, nc]);
+        }
+        return false;
+      };
+
+      if (type === "K") {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr !== 0 || dc !== 0) addIfValid(r + dr, c + dc);
+          }
+        }
+      } else if (type === "R" || type === "Q") {
+        [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr, dc]) => {
+          for (let i = 1; i < 8; i++) {
+            if (!addIfValid(r + dr*i, c + dc*i)) break;
+          }
+        });
+      }
+      if (type === "B" || type === "Q") {
+        [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dr, dc]) => {
+          for (let i = 1; i < 8; i++) {
+            if (!addIfValid(r + dr*i, c + dc*i)) break;
+          }
+        });
+      } else if (type === "N") {
+        [[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]].forEach(([dr, dc]) => {
+          addIfValid(r + dr, c + dc);
+        });
+      } else if (type === "P") {
+        const dir = color === "w" ? -1 : 1;
+        if (r + dir >= 0 && r + dir <= 7 && !board[r + dir][c]) {
+          moves.push([r + dir, c]);
+          const startRow = color === "w" ? 6 : 1;
+          if (r === startRow && !board[r + dir * 2][c]) {
+            moves.push([r + dir * 2, c]);
+          }
+        }
+        [-1, 1].forEach(dc => {
+          const nr = r + dir, nc = c + dc;
+          if (nr >= 0 && nr <= 7 && nc >= 0 && nc <= 7) {
+            if (board[nr][nc] && board[nr][nc][0] !== color) {
+              moves.push([nr, nc]);
+            }
+          }
+        });
+      }
+      return moves;
+    }
+
+    function emptyBoard() {
+      return Array.from({ length: 8 }, () => Array(8).fill(null));
+    }
+
+    // --- ETAPA 2: TABLERO DE PRÁCTICA ---
+    let practiceState = emptyBoard();
+    let practiceSelected = null;
+
+    function setupPracticeBoard(type) {
+      practiceState = emptyBoard();
+      practiceSelected = null;
+      const startRow = type === "P" ? 6 : 4;
+      const startCol = type === "P" ? 3 : 3;
+      practiceState[startRow][startCol] = "w" + type;
+      document.getElementById("practice-feedback").className = "feedback-box";
+      document.getElementById("practice-feedback").textContent =
+        `Ahora tienes en el tablero: ${PIECE_NAMES[type]}. Tócala para ver por dónde puede caminar.`;
+      renderPracticeBoard();
+    }
+
+    function renderPracticeBoard() {
+      const container = document.getElementById("practice-board");
+      container.innerHTML = "";
+      const valid = practiceSelected
+        ? getValidMoves(practiceState, practiceSelected[0], practiceSelected[1])
+        : [];
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const sq = document.createElement("div");
+          sq.className = "square " + ((r + c) % 2 === 0 ? "light" : "dark");
+          const piece = practiceState[r][c];
+          if (piece) sq.textContent = SYMBOLS[piece];
+
+          if (practiceSelected && practiceSelected[0] === r && practiceSelected[1] === c) {
+            sq.classList.add("selected");
+          }
+          if (valid.some(([vr, vc]) => vr === r && vc === c)) {
+            sq.classList.add("valid");
+          }
+
+          sq.onclick = () => onPracticeClick(r, c, valid);
+          container.appendChild(sq);
+        }
+      }
+    }
+
+    function onPracticeClick(r, c, valid) {
+      const fb = document.getElementById("practice-feedback");
+      if (practiceSelected && valid.some(([vr, vc]) => vr === r && vc === c)) {
+        const [sr, sc] = practiceSelected;
+        practiceState[r][c] = practiceState[sr][sc];
+        practiceState[sr][sc] = null;
+        practiceSelected = null;
+        fb.className = "feedback-box ok";
+        fb.textContent = "¡Muy bien movido! Puedes volver a tocar la pieza para seguir paseándola.";
+      } else if (practiceState[r][c]) {
+        practiceSelected = [r, c];
+        fb.className = "feedback-box";
+        fb.textContent = "Los puntos verdes te muestran las casillas permitidas. Toca una para mover.";
+      } else {
+        practiceSelected = null;
+      }
+      renderPracticeBoard();
+    }
+
+    // --- ETAPA 4: PUZZLES DE DIFICULTAD INCREMENTAL ---
+    const PUZZLES = [
+      {
+        title: "Puzzle 1 (Muy fácil): Un pasito de la Torre",
+        desc: "La Torre blanca camina en línea recta. Captura al Peón negro.",
+        hint: "Toca la Torre blanca (abajo) y luego ve hacia arriba en línea recta hasta el peón negro.",
+        setup: () => {
+          const b = emptyBoard();
+          b[5][3] = "wR";
+          b[2][3] = "bP";
+          return b;
+        },
+        checkWin: (from, to, target) => target === "bP"
+      },
+      {
+        title: "Puzzle 2 (Fácil): El camino del Alfil",
+        desc: "El Alfil blanco camina en diagonal. Captura a la Torre negra.",
+        hint: "Toca el Alfil blanco y sigue la diagonal hacia arriba a la derecha.",
+        setup: () => {
+          const b = emptyBoard();
+          b[5][2] = "wB";
+          b[2][5] = "bR";
+          return b;
+        },
+        checkWin: (from, to, target) => target === "bR"
+      },
+      {
+        title: "Puzzle 3 (Suave): El saltito del Caballo",
+        desc: "El Caballo da saltos en forma de L. Captura al Alfil negro.",
+        hint: "Toca el Caballo blanco: verás los puntos verdes donde puede saltar. Elige el del Alfil negro.",
+        setup: () => {
+          const b = emptyBoard();
+          b[5][4] = "wN";
+          b[3][5] = "bB";
+          return b;
+        },
+        checkWin: (from, to, target) => target === "bB"
+      },
+      {
+        title: "Puzzle 4 (Intermedio): La Dama al rescate",
+        desc: "Hay dos piezas negras, pero una está escondida en diagonal. Captura a la Dama negra.",
+        hint: "La Dama blanca puede ir tanto recto como en diagonal. Busca el camino hasta la Dama negra.",
+        setup: () => {
+          const b = emptyBoard();
+          b[6][1] = "wQ";
+          b[6][5] = "bP";
+          b[2][5] = "bQ";
+          return b;
+        },
+        checkWin: (from, to, target) => target === "bQ"
+      },
+      {
+        title: "Puzzle 5 (Un poquito más): Captura segura",
+        desc: "Captura a la pieza negra que te da un camino limpio desde el Peón o el Alfil.",
+        hint: "Mira el Peón blanco: recuerda que los peones capturan en diagonal hacia delante.",
+        setup: () => {
+          const b = emptyBoard();
+          b[4][3] = "wP";
+          b[3][4] = "bN";
+          b[5][1] = "wK";
+          return b;
+        },
+        checkWin: (from, to, target) => target === "bN"
+      }
+    ];
+
+    let currentPuzzleIdx = 0;
+    let puzzleBoard = emptyBoard();
+    let puzzleSelected = null;
+    let puzzleSolved = false;
+    const solvedPuzzles = new Set();
+
+    function renderPuzzleLevels() {
+      const bar = document.getElementById("puzzle-levels-bar");
+      bar.innerHTML = "";
+      PUZZLES.forEach((_, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "level-btn";
+        if (idx === currentPuzzleIdx) btn.classList.add("active");
+        if (solvedPuzzles.has(idx)) btn.classList.add("done");
+        btn.textContent = (solvedPuzzles.has(idx) ? "✓ " : "") + `Nivel ${idx + 1}`;
+        btn.onclick = () => loadPuzzle(idx);
+        bar.appendChild(btn);
+      });
+    }
+
+    function loadPuzzle(idx) {
+      currentPuzzleIdx = idx;
+      const p = PUZZLES[idx];
+      puzzleBoard = p.setup();
+      puzzleSelected = null;
+      puzzleSolved = false;
+      document.getElementById("puzzle-title").textContent = p.title;
+      document.getElementById("puzzle-desc").textContent = p.desc;
+      document.getElementById("next-puzzle-btn").style.display = "none";
+      const fb = document.getElementById("puzzle-feedback");
+      fb.className = "feedback-box";
+      fb.textContent = "Toca tu pieza blanca para empezar.";
+      renderPuzzleLevels();
+      renderPuzzleBoard();
+    }
+
+    function resetCurrentPuzzle() {
+      loadPuzzle(currentPuzzleIdx);
+    }
+
+    function showPuzzleHint() {
+      const fb = document.getElementById("puzzle-feedback");
+      fb.className = "feedback-box hint";
+      fb.textContent = "Pista: " + PUZZLES[currentPuzzleIdx].hint;
+    }
+
+    function nextPuzzle() {
+      if (currentPuzzleIdx < PUZZLES.length - 1) {
+        loadPuzzle(currentPuzzleIdx + 1);
+      } else {
+        const fb = document.getElementById("puzzle-feedback");
+        fb.className = "feedback-box ok";
+        fb.textContent = "¡Enhorabuena! Has completado todos los puzzles con muchísima calma y acierto.";
+      }
+    }
+
+    function renderPuzzleBoard() {
+      const container = document.getElementById("puzzle-board");
+      container.innerHTML = "";
+      const valid = puzzleSelected
+        ? getValidMoves(puzzleBoard, puzzleSelected[0], puzzleSelected[1])
+        : [];
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const sq = document.createElement("div");
+          sq.className = "square " + ((r + c) % 2 === 0 ? "light" : "dark");
+          const piece = puzzleBoard[r][c];
+          if (piece) sq.textContent = SYMBOLS[piece];
+
+          if (puzzleSelected && puzzleSelected[0] === r && puzzleSelected[1] === c) {
+            sq.classList.add("selected");
+          }
+          if (valid.some(([vr, vc]) => vr === r && vc === c)) {
+            sq.classList.add("valid");
+            if (piece && piece[0] === "b") sq.classList.add("capture");
+          }
+
+          sq.onclick = () => onPuzzleClick(r, c, valid);
+          container.appendChild(sq);
+        }
+      }
+    }
+
+    function onPuzzleClick(r, c, valid) {
+      if (puzzleSolved) return;
+      const fb = document.getElementById("puzzle-feedback");
+
+      if (puzzleSelected && valid.some(([vr, vc]) => vr === r && vc === c)) {
+        const [sr, sc] = puzzleSelected;
+        const target = puzzleBoard[r][c];
+        puzzleBoard[r][c] = puzzleBoard[sr][sc];
+        puzzleBoard[sr][sc] = null;
+        puzzleSelected = null;
+
+        if (PUZZLES[currentPuzzleIdx].checkWin([sr, sc], [r, c], target)) {
+          puzzleSolved = true;
+          solvedPuzzles.add(currentPuzzleIdx);
+          fb.className = "feedback-box ok";
+          fb.textContent = "¡Bravo! ¡Lo has conseguido! Pulsa «Siguiente puzzle» cuando te apetezca.";
+          document.getElementById("next-puzzle-btn").style.display = "inline-block";
+          renderPuzzleLevels();
+        } else {
+          fb.className = "feedback-box hint";
+          fb.textContent = "Buen movimiento, pero todavía no has completado el reto. Pulsa «Empezar de nuevo» para probar otra vez.";
+        }
+      } else if (puzzleBoard[r][c] && puzzleBoard[r][c][0] === "w") {
+        puzzleSelected = [r, c];
+        fb.className = "feedback-box";
+        fb.textContent = "Ahora toca el círculo verde (o rojo si es una captura) donde quieras ir.";
+      } else {
+        puzzleSelected = null;
+      }
+      renderPuzzleBoard();
+    }
+
+    // --- ETAPA 5: CUESTIONARIO ---
+    function checkQuiz(num, ok, msg) {
+      const el = document.getElementById("quiz-msg-" + num);
+      el.textContent = msg;
+      el.style.color = ok ? "#2c4c14" : "#8b4513";
+    }
+
+    // --- INICIO ---
+    setupPracticeBoard("Q");
+    loadPuzzle(0);
+  </script>
+</body>
+</html>
